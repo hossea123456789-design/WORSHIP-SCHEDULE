@@ -176,7 +176,7 @@ const DEFAULT_HONORIFICS=['집사님','목사님','사모님','권사님','장�
 const APP_PUBLIC_URL='https://hossea123456789-design.github.io/WORSHIP-SCHEDULE/';
 const KAKAO_JAVASCRIPT_KEY='c14b7dd534f10ac1fc266ba52c9e7a56';
 const STORAGE_PREFIX='worship_fast_v3_';
-const APP_VERSION='v3.22.2';
+const APP_VERSION='v3.22.3';
 let serverState_=null,modalBaseState_=null,deferredRender_=false,interactionPointer_=false,dateDraftBases_={};
 const serverVersions_={schedule:'unknown',score:'unknown'};
 const BOOTSTRAP_TIMEOUT_MS=25000;
@@ -2007,14 +2007,23 @@ function defaultSundays(mk){
   return out;
 }
 
+// 같은 날짜가 여러 번 저장돼도 마지막 상태만 반영합니다.
+function worshipDateOverrides_(){
+  const overrides=new Map();
+  for(const e of STATE.events||[]){
+    const date=normalizeDateKey(e&&e.event_date);
+    if(date)overrides.set(date,isActive(e.active));
+  }
+  return overrides;
+}
+
 function selectedDates(mk){
   if(isOutsideHorizon(mk))return[];
   const map={};
   defaultSundays(mk).forEach(k=>map[k]=true);
 
-  STATE.events.forEach(e=>{
-    const date=normalizeDateKey(e&&e.event_date);
-    if(date&&date.slice(0,7)===mk)map[date]=isActive(e.active);
+  worshipDateOverrides_().forEach((active,date)=>{
+    if(date.slice(0,7)===mk)map[date]=active;
   });
 
   return Object.keys(map).filter(k=>map[k]&&/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
@@ -2134,7 +2143,23 @@ function prayerAnchorDateKey_(value){
   // 기도 기준일에 오류가 있어도 명단 전체가 '미정'으로 변경되지 않도록 기본 기준일로 복구합니다.
   return'2026-09-13';
 }
-function prayerNameForSunday(d){
+// [기준일, 대상일) 사이 실제 예배 수. 화면의 월별 조회 제한과 무관하게 계산합니다.
+function prayerOffset_(anchor,target){
+  const [start,end]=anchor<=target?[anchor,target]:[target,anchor];
+  const first=new Date(start+'T00:00:00Z');
+  const days=(Date.parse(end+'T00:00:00Z')-first.getTime())/86400000;
+  const untilSunday=(7-first.getUTCDay())%7;
+  let count=Math.ceil((days-untilSunday)/7);
+  worshipDateOverrides_().forEach((active,date)=>{
+    if(date<start||date>=end)return;
+    const day=new Date(date+'T00:00:00Z');
+    if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==date)return;
+    count+=Number(active)-Number(day.getUTCDay()===0);
+  });
+  return anchor<=target?count:-count;
+}
+
+function prayerNameForDate(d){
   const arr=activePrayerOrder_();
   if(!arr.length)return'미정';
   const cfg=(STATE&&STATE.config)||{};
@@ -2142,14 +2167,11 @@ function prayerNameForSunday(d){
   const anchorId=cfg.PRAYER_ANCHOR_MEMBER_ID||'m_parkseongin';
   const targetKey=normalizeDateKey(d);
   if(!targetKey)return'미정';
-  // 달력 날짜 기준으로 주차를 계산해 기기 시간대/DST와 무관하게 동일하게 표시합니다.
-  const anchorMs=Date.parse(anchor+'T00:00:00Z');
-  const targetMs=Date.parse(targetKey+'T00:00:00Z');
-  const weeks=Math.round((targetMs-anchorMs)/(7*86400000));
-  if(!Number.isFinite(weeks))return'미정';
+  const offset=prayerOffset_(anchor,targetKey);
+  if(!Number.isFinite(offset))return'미정';
   let anchorIndex=arr.findIndex(row=>String((resolvePrayerMember_(row)||{}).member_id||prayerMemberId_(row))===String(anchorId));
   if(anchorIndex<0)anchorIndex=0;
-  const index=((anchorIndex+weeks)%arr.length+arr.length)%arr.length;
+  const index=((anchorIndex+offset)%arr.length+arr.length)%arr.length;
   return prayerDisplayText_(arr[index]);
 }
 
@@ -2234,7 +2256,7 @@ function renderWeek(){
   }
 
   document.getElementById('weekCards').innerHTML=weeks.map(w=>{
-    const prayer=prayerNameForSunday(w.d);
+    const prayer=prayerNameForDate(w.date);
 
     return `<div class="card weekCard">
       <div class="weekHead">
@@ -2478,8 +2500,8 @@ function renderPrayer(){
   const currentD=new Date(currentDate+'T00:00:00');
   const nextDate=dates[1]||'';
   const nextD=nextDate?new Date(nextDate+'T00:00:00'):null;
-  const current=prayerNameForSunday(currentD);
-  const nextName=nextD?prayerNameForSunday(nextD):'';
+  const current=prayerNameForDate(currentDate);
+  const nextName=nextD?prayerNameForDate(nextDate):'';
 
   document.getElementById('prayerHero').innerHTML=`<div class="prayerHero">
     <div><div class="small">이번 주 기도</div><div class="big">${escapeHtml(current)}</div><div class="dateLine">${currentD.getMonth()+1}월 ${currentD.getDate()}일</div></div>
@@ -2500,7 +2522,7 @@ ${order.join(' - ')}`;
     const d=new Date(date+'T00:00:00');
     upcoming+=`<div class="prayerRow ${i===0?'current':''}">
       <div class="prayerNum">${i===0?'이번':i+1}</div>
-      <div class="prayerName">${escapeHtml(prayerNameForSunday(d))}</div>
+      <div class="prayerName">${escapeHtml(prayerNameForDate(date))}</div>
       <div class="prayerDate">${d.getMonth()+1}/${d.getDate()}</div>
     </div>`;
   });
