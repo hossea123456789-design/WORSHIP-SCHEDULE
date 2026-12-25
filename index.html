@@ -130,12 +130,12 @@ main{padding:15px 15px 36px}.panel{display:none}.panel.active{display:block}.sec
 <header><div class="headerRow"><div class="brand"><div class="logo">WORSHIP</div><div><h1>주일 찬양팀 스케줄</h1></div></div><div class="headerIndicators"><span class="headerConnectionDot" id="headerConnectionDot" role="status" aria-label="연결 완료" aria-hidden="true"></span><button class="todayPill" id="todayPill" type="button" title="이번 달 편성표로 이동" aria-label="오늘 기준 월별 편성표로 이동">-</button></div></div></header>
 <main>
 <div class="errorBanner" id="errorBanner"><span id="errorBannerText"></span><button class="ghostBtn" id="retryConnection">다시 시도</button><button class="ghostBtn" id="probeConnection" type="button">서버 직접 확인</button></div>
-<section id="tab-week" class="panel active"><div class="sectionTitle"><h2>이번 주 / 다음 주</h2></div><div id="weekCards">
+<section id="tab-week" class="panel active"><div class="sectionTitle"><h2>이번 예배 / 다음 예배</h2></div><div id="weekCards">
 <div class="card weekCard"><div class="weekHead"><div class="weekTitle">이번 주<span class="weekBadge">THIS WEEK</span></div><div class="dateLine">일정을 불러오는 중</div></div><div class="weekRoles"><div class="weekRole"><div class="roleLabel"><span class="roleDot"></span><span class="skeleton" style="width:58px;height:15px;border-radius:7px"></span></div><div class="people"><span class="person skeleton" style="width:72px"></span></div></div><div class="weekRole"><div class="roleLabel"><span class="roleDot"></span><span class="skeleton" style="width:72px;height:15px;border-radius:7px"></span></div><div class="people"><span class="person skeleton" style="width:84px"></span></div></div><div class="weekRole"><div class="roleLabel"><span class="roleDot"></span><span class="skeleton" style="width:52px;height:15px;border-radius:7px"></span></div><div class="people"><span class="person skeleton" style="width:68px"></span></div></div></div></div>
 <div class="card weekCard"><div class="weekHead"><div class="weekTitle">다음 주<span class="weekBadge">NEXT WEEK</span></div><div class="dateLine">일정을 불러오는 중</div></div><div class="weekRoles"><div class="weekRole"><div class="roleLabel"><span class="roleDot"></span><span class="skeleton" style="width:58px;height:15px;border-radius:7px"></span></div><div class="people"><span class="person skeleton" style="width:72px"></span></div></div><div class="weekRole"><div class="roleLabel"><span class="roleDot"></span><span class="skeleton" style="width:72px;height:15px;border-radius:7px"></span></div><div class="people"><span class="person skeleton" style="width:84px"></span></div></div></div></div>
 </div></section>
 <section id="tab-month" class="panel"><div class="sectionTitle"><h2>월별 편성표</h2></div><div class="card monthCard"><div class="monthToolbar"><div class="monthTitle" id="monthTitle"></div><div class="navGroup"><button class="squareBtn" id="prevMonth">‹</button><button class="squareBtn" id="monthEdit">수정</button><button class="squareBtn on" id="monthSave" hidden>저장</button><button class="squareBtn" id="nextMonth">›</button></div></div><div class="rotationBar"><div class="rotationText"><b id="rotationTitle"></b><span id="rotationDesc"></span></div><button class="primaryBtn" id="completeMonth">기본값으로 저장</button></div><div class="matrixInfo" id="matrixInfo"></div><div id="matrixArea"></div></div></section>
-<section id="tab-prayer" class="panel"><div class="sectionTitle"><h2>기도 순서</h2></div><div id="prayerHero"></div><div class="card settingCard"><div class="cardHead"><h3>기도 안내 문구</h3><div class="shareActionGroup"><button class="ghostBtn" id="copyPrayer" type="button">복사</button><button class="primaryBtn" id="sharePrayer" type="button">공유</button></div></div><div class="cardBody"><div class="info" id="prayerCopyText" style="white-space:pre-line;user-select:text"></div></div></div><div class="card settingCard"><div class="cardHead"><h3>앞으로 9주</h3></div><div class="cardBody" id="prayerUpcoming"></div></div></section>
+<section id="tab-prayer" class="panel"><div class="sectionTitle"><h2>기도 순서</h2></div><div id="prayerHero"></div><div class="card settingCard"><div class="cardHead"><h3>기도 안내 문구</h3><div class="shareActionGroup"><button class="ghostBtn" id="copyPrayer" type="button">복사</button><button class="primaryBtn" id="sharePrayer" type="button">공유</button></div></div><div class="cardBody"><div class="info" id="prayerCopyText" style="white-space:pre-line;user-select:text"></div></div></div><div class="card settingCard"><div class="cardHead"><h3>앞으로 9회</h3></div><div class="cardBody" id="prayerUpcoming"></div></div></section>
 <section id="tab-playlist" class="panel"><div class="sectionTitle"><h2>찬양</h2><span class="playlistTabHint">탭을 눌러 전환</span></div>
 <div class="playlistSubTabs"><button class="playlistSubTab active" type="button" data-playlist-sub="main">주일 찬양</button><button class="playlistSubTab" type="button" data-playlist-sub="after">예배 후 찬양</button></div>
 <div class="playlistSubPane" id="playlistMainPane">
@@ -176,7 +176,7 @@ const DEFAULT_HONORIFICS=['집사님','목사님','사모님','권사님','장�
 const APP_PUBLIC_URL='https://hossea123456789-design.github.io/WORSHIP-SCHEDULE/';
 const KAKAO_JAVASCRIPT_KEY='c14b7dd534f10ac1fc266ba52c9e7a56';
 const STORAGE_PREFIX='worship_fast_v3_';
-const APP_VERSION='v3.22.4';
+const APP_VERSION='v3.22.5';
 let serverState_=null,modalBaseState_=null,deferredRender_=false,interactionPointer_=false,dateDraftBases_={};
 const serverVersions_={schedule:'unknown',score:'unknown'};
 const BOOTSTRAP_TIMEOUT_MS=25000;
@@ -2143,8 +2143,26 @@ function prayerAnchorDateKey_(value){
   // 기도 기준일에 오류가 있어도 명단 전체가 '미정'으로 변경되지 않도록 기본 기준일로 복구합니다.
   return'2026-09-13';
 }
-function isPrayerSunday_(key){
-  return new Date(key+'T00:00:00Z').getUTCDay()===0;
+// v3.22.5 전환 시 이미 공지한 주일 순번을 보존합니다.
+// 12/25부터 첫 예배에 기존 다음 주일의 순번을 배정하고 이후 실제 예배만 셉니다.
+const PRAYER_ROTATION_START_='2026-12-25';
+function prayerOffset_(anchor,target){
+  const dayMs=86400000;
+  const utc=key=>Date.parse(key+'T00:00:00Z');
+  const weekly=key=>Math.round((utc(key)-utc(anchor))/(7*dayMs));
+  const start=PRAYER_ROTATION_START_;
+  if(target<start)return weekly(target);
+  const firstSunday=utc(start)+((7-new Date(utc(start)).getUTCDay())%7)*dayMs;
+  let offset=Math.round((firstSunday-utc(anchor))/(7*dayMs));
+  // 첫 주일부터 대상일 전날까지의 기본 주일 수에 추가/취소 내역을 반영합니다.
+  offset+=Math.max(0,Math.ceil((utc(target)-firstSunday)/(7*dayMs)));
+  worshipDateOverrides_().forEach((active,date)=>{
+    if(date<start||date>=target)return;
+    const d=new Date(utc(date));
+    if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==date)return;
+    offset+=Number(active)-Number(d.getUTCDay()===0);
+  });
+  return offset;
 }
 
 function prayerNameForDate(d){
@@ -2155,9 +2173,7 @@ function prayerNameForDate(d){
   const anchorId=cfg.PRAYER_ANCHOR_MEMBER_ID||'m_parkseongin';
   const targetKey=normalizeDateKey(d);
   if(!targetKey)return'미정';
-  // 주일 순번은 기존 기준일과 달력 주차로 고정합니다. 특별예배는 순번을 사용하지 않습니다.
-  if(!isPrayerSunday_(targetKey))return '별도 지정';
-  const offset=Math.round((Date.parse(targetKey+'T00:00:00Z')-Date.parse(anchor+'T00:00:00Z'))/(7*86400000));
+  const offset=prayerOffset_(anchor,targetKey);
   if(!Number.isFinite(offset))return'미정';
   let anchorIndex=arr.findIndex(row=>String((resolvePrayerMember_(row)||{}).member_id||prayerMemberId_(row))===String(anchorId));
   if(anchorIndex<0)anchorIndex=0;
@@ -2173,7 +2189,7 @@ function currentTodayKey(){
   return local;
 }
 
-function upcomingWorshipDates(count=2,sundaysOnly=false){
+function upcomingWorshipDates(count=2){
   const today=currentTodayKey();
   const start=new Date(today+'T00:00:00');
   const out=[];
@@ -2184,7 +2200,7 @@ function upcomingWorshipDates(count=2,sundaysOnly=false){
     const mk=`${y}-${String(m+1).padStart(2,'0')}`;
     if(monthNum(mk)>monthNum(end))break;
     selectedDates(mk).forEach(date=>{
-      if(date>=today&&(!sundaysOnly||isPrayerSunday_(date))&&!out.includes(date))out.push(date);
+      if(date>=today&&!out.includes(date))out.push(date);
     });
     m++;
     if(m>=12){m=0;y++}
@@ -2236,8 +2252,8 @@ function renderWeek(){
   const weeks=dates.map((date,i)=>({
     date,
     d:new Date(date+'T00:00:00'),
-    title:i===0?'이번 주':'다음 주',
-    badge:i===0?'THIS WEEK':'NEXT WEEK'
+    title:i===0?'이번 예배':'다음 예배',
+    badge:i===0?'THIS SERVICE':'NEXT SERVICE'
   }));
 
   if(!weeks.length){
@@ -2479,7 +2495,7 @@ function refreshMonthWriteState_(){
 
 
 function renderPrayer(){
-  const dates=upcomingWorshipDates(9,true);
+  const dates=upcomingWorshipDates(9);
   if(!dates.length){
     document.getElementById('prayerHero').innerHTML='<div class="info">예정된 기도 일정이 없습니다.</div>';
     document.getElementById('prayerUpcoming').innerHTML='';
@@ -2495,15 +2511,15 @@ function renderPrayer(){
   const nextName=nextD?prayerNameForDate(nextDate):'';
 
   document.getElementById('prayerHero').innerHTML=`<div class="prayerHero">
-    <div><div class="small">이번 주 기도</div><div class="big">${escapeHtml(current)}</div><div class="dateLine">${currentD.getMonth()+1}월 ${currentD.getDate()}일</div></div>
-    ${nextD?`<div class="nextPrayer"><small>다음 주</small><b>${escapeHtml(nextName)}</b></div>`:''}
+    <div><div class="small">이번 예배 기도</div><div class="big">${escapeHtml(current)}</div><div class="dateLine">${currentD.getMonth()+1}월 ${currentD.getDate()}일</div></div>
+    ${nextD?`<div class="nextPrayer"><small>다음 예배 · ${nextD.getMonth()+1}/${nextD.getDate()}</small><b>${escapeHtml(nextName)}</b></div>`:''}
   </div>`;
 
   const order=activePrayerOrder_().map(prayerDisplayText_).filter(x=>x!=='미정');
 
   document.getElementById('prayerCopyText').textContent=
 `안녕하세요~
-${currentD.getMonth()+1}월 ${currentD.getDate()}일 주일 기도는 ${current}입니다.
+${currentD.getMonth()+1}월 ${currentD.getDate()}일 예배 기도는 ${current}입니다.
 
 기도 순서
 ${order.join(' - ')}`;
