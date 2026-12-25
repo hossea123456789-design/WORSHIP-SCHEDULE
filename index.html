@@ -176,7 +176,7 @@ const DEFAULT_HONORIFICS=['집사님','목사님','사모님','권사님','장�
 const APP_PUBLIC_URL='https://hossea123456789-design.github.io/WORSHIP-SCHEDULE/';
 const KAKAO_JAVASCRIPT_KEY='c14b7dd534f10ac1fc266ba52c9e7a56';
 const STORAGE_PREFIX='worship_fast_v3_';
-const APP_VERSION='v3.22.3';
+const APP_VERSION='v3.22.4';
 let serverState_=null,modalBaseState_=null,deferredRender_=false,interactionPointer_=false,dateDraftBases_={};
 const serverVersions_={schedule:'unknown',score:'unknown'};
 const BOOTSTRAP_TIMEOUT_MS=25000;
@@ -2143,20 +2143,8 @@ function prayerAnchorDateKey_(value){
   // 기도 기준일에 오류가 있어도 명단 전체가 '미정'으로 변경되지 않도록 기본 기준일로 복구합니다.
   return'2026-09-13';
 }
-// [기준일, 대상일) 사이 실제 예배 수. 화면의 월별 조회 제한과 무관하게 계산합니다.
-function prayerOffset_(anchor,target){
-  const [start,end]=anchor<=target?[anchor,target]:[target,anchor];
-  const first=new Date(start+'T00:00:00Z');
-  const days=(Date.parse(end+'T00:00:00Z')-first.getTime())/86400000;
-  const untilSunday=(7-first.getUTCDay())%7;
-  let count=Math.ceil((days-untilSunday)/7);
-  worshipDateOverrides_().forEach((active,date)=>{
-    if(date<start||date>=end)return;
-    const day=new Date(date+'T00:00:00Z');
-    if(!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==date)return;
-    count+=Number(active)-Number(day.getUTCDay()===0);
-  });
-  return anchor<=target?count:-count;
+function isPrayerSunday_(key){
+  return new Date(key+'T00:00:00Z').getUTCDay()===0;
 }
 
 function prayerNameForDate(d){
@@ -2167,7 +2155,9 @@ function prayerNameForDate(d){
   const anchorId=cfg.PRAYER_ANCHOR_MEMBER_ID||'m_parkseongin';
   const targetKey=normalizeDateKey(d);
   if(!targetKey)return'미정';
-  const offset=prayerOffset_(anchor,targetKey);
+  // 주일 순번은 기존 기준일과 달력 주차로 고정합니다. 특별예배는 순번을 사용하지 않습니다.
+  if(!isPrayerSunday_(targetKey))return '별도 지정';
+  const offset=Math.round((Date.parse(targetKey+'T00:00:00Z')-Date.parse(anchor+'T00:00:00Z'))/(7*86400000));
   if(!Number.isFinite(offset))return'미정';
   let anchorIndex=arr.findIndex(row=>String((resolvePrayerMember_(row)||{}).member_id||prayerMemberId_(row))===String(anchorId));
   if(anchorIndex<0)anchorIndex=0;
@@ -2183,7 +2173,7 @@ function currentTodayKey(){
   return local;
 }
 
-function upcomingWorshipDates(count=2){
+function upcomingWorshipDates(count=2,sundaysOnly=false){
   const today=currentTodayKey();
   const start=new Date(today+'T00:00:00');
   const out=[];
@@ -2194,7 +2184,7 @@ function upcomingWorshipDates(count=2){
     const mk=`${y}-${String(m+1).padStart(2,'0')}`;
     if(monthNum(mk)>monthNum(end))break;
     selectedDates(mk).forEach(date=>{
-      if(date>=today&&!out.includes(date))out.push(date);
+      if(date>=today&&(!sundaysOnly||isPrayerSunday_(date))&&!out.includes(date))out.push(date);
     });
     m++;
     if(m>=12){m=0;y++}
@@ -2489,10 +2479,11 @@ function refreshMonthWriteState_(){
 
 
 function renderPrayer(){
-  const dates=upcomingWorshipDates(9);
+  const dates=upcomingWorshipDates(9,true);
   if(!dates.length){
     document.getElementById('prayerHero').innerHTML='<div class="info">예정된 기도 일정이 없습니다.</div>';
     document.getElementById('prayerUpcoming').innerHTML='';
+    document.getElementById('prayerCopyText').textContent='';
     return;
   }
 
@@ -2512,7 +2503,7 @@ function renderPrayer(){
 
   document.getElementById('prayerCopyText').textContent=
 `안녕하세요~
-이번 주 기도는 ${current} 입니다.
+${currentD.getMonth()+1}월 ${currentD.getDate()}일 주일 기도는 ${current}입니다.
 
 기도 순서
 ${order.join(' - ')}`;
